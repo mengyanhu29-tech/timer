@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <title>专注计时器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --card: rgba(255, 255, 255, .82);
+      --text: #20243a;
+      --muted: #858ba3;
+      --line: #e8eaf2;
+      --accent: #6b67f5;
+      --accent-light: #eeedff;
+      --shadow: 0 24px 70px rgba(39, 43, 82, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 18px;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 15%, #e8e7ff 0, transparent 38%),
+        radial-gradient(ellipse at 90% 85%, #dff4f2 0, transparent 35%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      transition: background .25s, color .25s;
+    }
+
+    body.dark {
+      color-scheme: dark;
+      --bg: #151724;
+      --card: rgba(34, 37, 55, .88);
+      --text: #f3f4fb;
+      --muted: #a4a8bd;
+      --line: #41445a;
+      --accent: #9c97ff;
+      --accent-light: #373552;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+      background:
+        radial-gradient(ellipse at 15% 15%, #30304f 0, transparent 40%),
+        radial-gradient(ellipse at 90% 85%, #1d3c3b 0, transparent 38%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(100%, 460px);
+      padding: 30px;
+      border: 1px solid rgba(255, 255, 255, .55);
+      border-radius: 30px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 750;
+      letter-spacing: -.3px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(135deg, #7773ff, #5652dc);
+      box-shadow: 0 7px 18px #6b67f544;
+      font-size: 19px;
+    }
+
+    .icon-button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: 18px;
+      transition: .2s;
+    }
+
+    .icon-button:hover { color: var(--text); background: var(--accent-light); }
+
+    .eyebrow {
+      margin: 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .timer-wrap {
+      position: relative;
+      width: min(270px, 75vw);
+      margin: 21px auto 23px;
+      aspect-ratio: 1;
+    }
+
+    .timer-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .track, .progress {
+      fill: none;
+      stroke-width: 8;
+    }
+
+    .track { stroke: var(--line); }
+
+    .progress {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      stroke-dasharray: 628.32;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset .35s ease;
+      filter: drop-shadow(0 3px 7px #6b67f544);
+    }
+
+    .timer-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time {
+      font-size: clamp(56px, 16vw, 76px);
+      line-height: 1;
+      font-weight: 720;
+      letter-spacing: -4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-caption {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 0 0 23px;
+    }
+
+    .preset {
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .preset:hover, .preset.active {
+      border-color: transparent;
+      color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .custom-time {
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .field input {
+      width: 82px;
+      padding: 10px 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      color: var(--text);
+      background: transparent;
+      text-align: center;
+      font: inherit;
+      font-size: 17px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .colon { padding-bottom: 11px; color: var(--muted); }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 11px;
+    }
+
+    button { font-family: inherit; }
+
+    .primary, .secondary {
+      min-width: 130px;
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 650;
+      transition: transform .15s, filter .15s;
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(135deg, #7773ff, #5c58e8);
+      box-shadow: 0 8px 20px #6b67f544;
+    }
+
+    .secondary {
+      min-width: 98px;
+      color: var(--text);
+      background: var(--accent-light);
+    }
+
+    .primary:hover, .secondary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:focus-visible { outline: 3px solid #aaa7ff; outline-offset: 3px; }
+
+    .status {
+      min-height: 22px;
+      margin: 19px 0 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    @media (max-width: 420px) {
+      .app { padding: 23px 18px; border-radius: 25px; }
+      .primary { min-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">◷</span>
+        <span>专注计时器</span>
+      </div>
+      <button class="icon-button" id="themeButton" type="button" aria-label="切换深色模式" title="切换深色模式">☾</button>
+    </header>
+
+    <p class="eyebrow">留一点时间，专注当下</p>
+
+    <section class="timer-wrap" aria-label="倒计时">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <circle class="track" cx="110" cy="110" r="100"></circle>
+        <circle class="progress" id="progress" cx="110" cy="110" r="100"></circle>
+      </svg>
+      <div class="timer-center">
+        <div class="time" id="display" role="timer" aria-live="off">25:00</div>
+        <div class="timer-caption" id="caption">准备开始</div>
+      </div>
+    </section>
+
+    <div class="presets" aria-label="常用时长">
+      <button class="preset" data-minutes="5" type="button">5 分钟</button>
+      <button class="preset" data-minutes="15" type="button">15 分钟</button>
+      <button class="preset active" data-minutes="25" type="button">专注 25 分钟</button>
+      <button class="preset" data-minutes="45" type="button">45 分钟</button>
+    </div>
+
+    <div class="custom-time">
+      <label class="field">
+        分钟
+        <input id="minutes" type="number" min="0" max="999" value="25" inputmode="numeric" />
+      </label>
+      <span class="colon" aria-hidden="true">:</span>
+      <label class="field">
+        秒
+        <input id="seconds" type="number" min="0" max="59" value="0" inputmode="numeric" />
+      </label>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="startButton" type="button">开始专注</button>
+      <button class="secondary" id="resetButton" type="button">重置</button>
+    </div>
+
+    <p class="status" id="status" aria-live="polite">选择时长，准备开始</p>
+  </main>
+
+  <script>
+    const minutesInput = document.querySelector("#minutes");
+    const secondsInput = document.querySelector("#seconds");
+    const display = document.querySelector("#display");
+    const caption = document.querySelector("#caption");
+    const status = document.querySelector("#status");
+    const progress = document.querySelector("#progress");
+    const startButton = document.querySelector("#startButton");
+    const resetButton = document.querySelector("#resetButton");
+    const presetButtons = document.querySelectorAll(".preset");
+
+    const circumference = 2 * Math.PI * 100;
+    let totalSeconds = 25 * 60;
+    let remaining = totalSeconds;
+    let endTime = 0;
+    let intervalId = null;
+    let running = false;
+
+    progress.style.strokeDasharray = circumference;
+
+    function formatTime(value) {
+      const mins = Math.floor(value / 60);
+      const secs = value % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function readInputs() {
+      const mins = Number(minutesInput.value);
+      const secs = Number(secondsInput.value);
+
+      if (!Number.isInteger(mins) || mins < 0 || mins > 999 ||
+          !Number.isInteger(secs) || secs < 0 || secs > 59) {
+        return null;
+      }
+
+      return mins * 60 + secs;
+    }
+
+    function render() {
+      display.textContent = formatTime(remaining);
+      const fraction = totalSeconds > 0 ? remaining / totalSeconds : 0;
+      progress.style.strokeDashoffset = circumference * (1 - fraction);
+      document.title = running ? `${formatTime(remaining)} · 专注计时器` : "专注计时器";
+    }
+
+    function syncFromInputs() {
+      if (running) return;
+
+      const value = readInputs();
+      if (value === null) {
+        status.textContent = "请输入有效时间，秒数需在 0 到 59 之间";
+        return;
+      }
+
+      totalSeconds = value;
+      remaining = value;
+      caption.textContent = value > 0 ? "准备开始" : "设置一个时长";
+      render();
+    }
+
+    function stopTimer() {
+      clearInterval(intervalId);
+      intervalId = null;
+      running = false;
+      minutesInput.disabled = false;
+      secondsInput.disabled = false;
+    }
+
+    function tick() {
+      remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      render();
+
+      if (remaining === 0) {
+        stopTimer();
+        caption.textContent = "完成";
+        status.textContent = "时间到，做得很好！";
+        startButton.textContent = "再来一次";
+      }
+    }
+
+    startButton.addEventListener("click", () => {
+      if (running) {
+        remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        stopTimer();
+        caption.textContent = "已暂停";
+        status.textContent = "休息一下，准备好后继续";
+        startButton.textContent = "继续";
+        render();
+        return;
+      }
+
+      if (remaining === 0) syncFromInputs();
+
+      if (remaining === 0) {
+        status.textContent = "请先设置一个大于 0 的时间";
+        return;
+      }
+
+      running = true;
+      endTime = Date.now() + remaining * 1000;
+      minutesInput.disabled = true;
+      secondsInput.disabled = true;
+      startButton.textContent = "暂停";
+      caption.textContent = "正在专注";
+      status.textContent = "慢慢来，专注眼前这一件事";
+      tick();
+      intervalId = setInterval(tick, 200);
+    });
+
+    resetButton.addEventListener("click", () => {
+      stopTimer();
+      const value = readInputs();
+
+      if (value === null) {
+        totalSeconds = 0;
+        remaining = 0;
+        status.textContent = "请输入有效时间，秒数需在 0 到 59 之间";
+      } else {
+        totalSeconds = value;
+        remaining = value;
+        status.textContent = "已重置，准备开始";
+      }
+
+      caption.textContent = "准备开始";
+      startButton.textContent = "开始专注";
+      render();
+    });
+
+    [minutesInput, secondsInput].forEach(input => {
+      input.addEventListener("input", () => {
+        syncFromInputs();
+        presetButtons.forEach(button => button.classList.remove("active"));
+      });
+    });
+
+    presetButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        if (running) return;
+
+        const mins = Number(button.dataset.minutes);
+        minutesInput.value = mins;
+        secondsInput.value = 0;
+        totalSeconds = mins * 60;
+        remaining = totalSeconds;
+        caption.textContent = "准备开始";
+        status.textContent = `已选择 ${mins} 分钟`;
+        presetButtons.forEach(item => item.classList.toggle("active", item === button));
+        render();
+      });
+    });
+
+    document.querySelector("#themeButton").addEventListener("click", event => {
+      const isDark = document.body.classList.toggle("dark");
+      event.currentTarget.textContent = isDark ? "☀" : "☾";
+      event.currentTarget.setAttribute("aria-label", isDark ? "切换浅色模式" : "切换深色模式");
+    });
+
+    render();
+  </script>
+</body>
+</html>
